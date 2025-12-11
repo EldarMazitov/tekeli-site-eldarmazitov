@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Текели 2025 | Liquid Glass Experience</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- AOS Animation -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.2)',
+                        glassDark: 'rgba(15, 23, 42, 0.6)',
+                        accent: '#00f2fe',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* === Liquid Glass & Core Styles === */
+        body {
+            background: #f0f4f8;
+            transition: background 0.5s;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .dark body { background: #0f172a; }
+
+        /* Background Blobs */
+        .blob-cont {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh; z-index: -1; pointer-events: none; overflow: hidden;
+        }
+        .blob {
+            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6;
+            animation: move 20s infinite alternate;
+        }
+        .blob-1 { top: -10%; left: -10%; width: 50vh; height: 50vh; background: #4facfe; }
+        .blob-2 { bottom: -10%; right: -10%; width: 50vh; height: 50vh; background: #00f2fe; animation-delay: -10s; }
+        .dark .blob-1 { background: #3b82f6; opacity: 0.3; }
+        .dark .blob-2 { background: #8b5cf6; opacity: 0.3; }
+
+        @keyframes move {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(20px, -20px) scale(1.1); }
+        }
+
+        /* Liquid Glass Card Effect */
+        .liquid-card {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .dark .liquid-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            color: #fff;
+        }
+
+        /* Navbar Glass */
+        .nav-glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .dark .nav-glass {
+            background: rgba(15, 23, 42, 0.85);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Utilities */
+        .text-gradient {
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 198, 255, 0.4);
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* Map Fix */
+        #map { height: 100%; width: 100%; border-radius: 1rem; z-index: 1; }
+        
+        /* Modal Animation */
+        .modal {
+            opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .modal.active {
+            opacity: 1; visibility: visible;
+        }
+        .modal-content {
+            transform: scale(0.9); transition: all 0.3s ease;
+        }
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="text-gray-800 dark:text-gray-100">
+
+    <!-- Blobs -->
+    <div class="blob-cont">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 nav-glass transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 cursor-pointer" onclick="window.scrollTo(0,0)">
+                    <span class="text-2xl font-bold tracking-tighter text-gradient">TEKELI</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8">
+                    <a href="#places" class="hover:text-cyan-500 transition font-medium">Места</a>
+                    <a href="#map-section" class="hover:text-cyan-500 transition font-medium">Карта</a>
+                    <a href="#reviews" class="hover:text-cyan-500 transition font-medium">Отзывы</a>
+                    <button onclick="openFavorites()" class="hover:text-red-500 transition"><i class="fas fa-heart"></i></button>
+                </div>
+
+                <!-- Tools -->
+                <div class="flex items-center gap-3">
+                    <button id="theme-toggle" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition">
+                        <i class="fas fa-moon dark:hidden"></i><i class="fas fa-sun hidden dark:block text-yellow-400"></i>
+                    </button>
+                    <!-- Mobile Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-md hover:bg-black/5 dark:hover:bg-white/10">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-gray-200 dark:border-gray-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl">
+            <div class="px-4 py-4 space-y-3 text-center">
+                <a href="#places" class="block py-2 font-medium" onclick="toggleMobileMenu()">Места</a>
+                <a href="#map-section" class="block py-2 font-medium" onclick="toggleMobileMenu()">Карта</a>
+                <a href="#reviews" class="block py-2 font-medium" onclick="toggleMobileMenu()">Отзывы</a>
+                <button onclick="openFavorites(); toggleMobileMenu()" class="block w-full py-2 font-medium text-red-500">Избранное</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative h-[90vh] flex items-center justify-center text-center px-4 pt-16">
+        <div class="max-w-4xl relative z-10">
+            <div class="inline-block mb-4 px-4 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 text-sm font-bold tracking-wide animate-pulse">
+                ЖЕМЧУЖИНА ЖЕТЫСУ
+            </div>
+            <h1 class="text-5xl md:text-8xl font-black mb-6 leading-tight drop-shadow-sm" data-aos="fade-up">
+                Город <span class="text-gradient">Будущего</span><br>у подножия гор
+            </h1>
+            <p class="text-lg md:text-2xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto" data-aos="fade-up" data-aos-delay="100">
+                Исследуй водопады, пробуй лучшую кухню и находи скрытые локации с помощью нашего умного гида.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4" data-aos="fade-up" data-aos-delay="200">
+                <a href="#places" class="btn-primary px-8 py-4 rounded-xl font-bold text-lg transition shadow-lg shadow-cyan-500/30">
+                    Начать путешествие
+                </a>
+                <a href="#map-section" class="px-8 py-4 rounded-xl font-bold text-lg border border-gray-300 dark:border-gray-600 hover:bg-black/5 dark:hover:bg-white/5 transition liquid-card">
+                    Маршрут
+                </a>
+            </div>
+        </div>
+    </section>    <!-- Places Section -->
+    <section id="places" class="py-20 px-4 max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
+            <h2 class="text-3xl md:text-5xl font-bold">Лучшие места</h2>
+            
+            <!-- Filters -->
+            <div class="flex flex-wrap justify-center gap-2 p-1 liquid-card rounded-xl">
+                <button onclick="filterPlaces('all')" class="filter-btn active px-4 py-2 rounded-lg text-sm font-bold transition hover:bg-cyan-500/10 dark:hover:bg-white/10 bg-cyan-500 text-white shadow-lg">Все</button>
+                <button onclick="filterPlaces('cafe')" class="filter-btn px-4 py-2 rounded-lg text-sm font-bold transition hover:bg-cyan-500/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300">Еда</button>
+                <button onclick="filterPlaces('nature')" class="filter-btn px-4 py-2 rounded-lg text-sm font-bold transition hover:bg-cyan-500/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300">Природа</button>
+                <button onclick="filterPlaces('fun')" class="filter-btn px-4 py-2 rounded-lg text-sm font-bold transition hover:bg-cyan-500/10 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300">Отдых</button>
+            </div>
+        </div>
+
+        <!-- Places Grid -->
+        <div id="places-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Content injected by JS -->
+        </div>
+    </section>
+
+    <!-- Map Section -->
+    <section id="map-section" class="py-10 px-4 max-w-7xl mx-auto">
+        <div class="liquid-card rounded-3xl p-2 md:p-4 h-[600px] relative overflow-hidden flex flex-col">
+            <div class="absolute top-6 left-6 z-[400] bg-white/90 dark:bg-gray-900/90 backdrop-blur p-4 rounded-xl shadow-xl max-w-xs">
+                <h3 class="font-bold text-lg mb-1">Маршрут в Текели</h3>
+                <p class="text-xs text-gray-500 mb-3">Определим вашу позицию и проложим путь.</p>
+                <button onclick="buildRoute()" class="w-full btn-primary py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2">
+                    <i class="fas fa-location-arrow"></i> Построить маршрут
+                </button>
+                <div id="geo-status" class="text-xs mt-2 text-center text-gray-400"></div>
+            </div>
+            <div id="map" class="w-full h-full rounded-2xl bg-gray-200 dark:bg-gray-800"></div>
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section id="reviews" class="py-20 px-4 max-w-4xl mx-auto">
+        <h2 class="text-3xl md:text-5xl font-bold mb-8 text-center">Отзывы гостей</h2>
+        
+        <!-- Add Review Form -->
+        <div class="liquid-card p-6 rounded-2xl mb-10">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <input id="rev-name" type="text" placeholder="Ваше имя" class="w-full bg-white/50 dark:bg-black/30 border border-gray-200 dark:border-gray-700 rounded-lg p-3 outline-none focus:border-cyan-500 transition">
+                <select id="rev-rating" class="w-full bg-white/50 dark:bg-black/30 border border-gray-200 dark:border-gray-700 rounded-lg p-3 outline-none">
+                    <option value="5">⭐⭐⭐⭐⭐ Отлично</option>
+                    <option value="4">⭐⭐⭐⭐ Хорошо</option>
+                    <option value="3">⭐⭐⭐ Нормально</option>
+                </select>
+            </div>
+            <textarea id="rev-text" rows="3" placeholder="Расскажите о своих впечатлениях..." class="w-full bg-white/50 dark:bg-black/30 border border-gray-200 dark:border-gray-700 rounded-lg p-3 outline-none focus:border-cyan-500 transition mb-4"></textarea>
+            <button onclick="addReview()" class="btn-primary px-6 py-2 rounded-lg font-bold w-full md:w-auto">Оставить отзыв</button>
+        </div>
+
+        <!-- Reviews List -->
+        <div id="reviews-list" class="space-y-6">
+            <!-- Reviews injected by JS -->
+        </div>
+    </section>
+
+    <!-- Place Details Modal -->
+    <div id="place-modal" class="modal fixed inset-0 z-[100] flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm" onclick="closeModal(event)">
+        <div class="modal-content liquid-card w-full max-w-lg rounded-2xl overflow-hidden relative max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-900">
+            <button onclick="closeModalBtn()" class="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-red-500 transition">
+                <i class="fas fa-times"></i>
+            </button>
+            
+            <div class="h-64 relative">
+                <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                <h3 id="modal-title" class="absolute bottom-4 left-6 text-3xl font-bold text-white"></h3>
+                <span id="modal-tag" class="absolute top-4 left-6 bg-cyan-500 text-white text-xs font-bold px-2 py-1 rounded"></span>
+            </div>
+            
+            <div class="p-6">
+                <div class="flex items-center gap-2 mb-4 text-yellow-500">
+                    <i class="fas fa-star"></i> <span id="modal-rating" class="font-bold text-gray-800 dark:text-white"></span>
+                </div>
+                
+                <p id="modal-desc" class="text-gray-600 dark:text-gray-300 mb-6 leading-relaxed"></p>
+                
+                <div class="space-y-3 mb-6 bg-gray-50 dark:bg-white/5 p-4 rounded-xl">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-map-marker-alt text-cyan-500 mt-1"></i>
+                        <div>
+                            <span class="block text-xs text-gray-400">Адрес</span>
+                            <span id="modal-address" class="text-sm font-medium"></span>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-clock text-cyan-500 mt-1"></i>
+                        <div>
+                            <span class="block text-xs text-gray-400">Время работы</span>
+                            <span id="modal-hours" class="text-sm font-medium"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3">
+                    <a id="modal-2gis" href="#" target="_blank" class="flex-1 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-white font-bold text-center transition flex items-center justify-center gap-2">
+                        <i class="fas fa-map"></i> Открыть в 2GIS
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Favorites Modal -->
+    <div id="fav-modal" class="modal fixed inset-0 z-[100] flex items-end md:items-center justify-center px-0 md:px-4 bg-black/60 backdrop-blur-sm" onclick="closeFavModal(event)">
+        <div class="modal-content liquid-card w-full max-w-md rounded-t-2xl md:rounded-2xl p-6 relative bg-white dark:bg-gray-900 h-[70vh] flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold">Избранное</h3>
+                <button onclick="closeFavModalBtn()" class="text-gray-500 hover:text-red-500"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div id="fav-list" class="flex-1 overflow-y-auto space-y-4 pr-2">
+                <!-- Favorites injected here -->
+                <p class="text-center text-gray-400 mt-10">Пока пусто. Добавьте любимые места!</p>
+            </div>
+        </div>
+    </div>    <!-- Footer -->
+    <footer class="mt-10 py-8 text-center text-gray-500 text-sm border-t border-gray-200 dark:border-white/10 glass-nav">
+        <p>© 2025 Tekeli City Guide. Created with <i class="fas fa-heart text-red-500 animate-pulse"></i></p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        // --- 1. DATA: Places Database ---
+        const placesData = [
+            {
+                id: 1,
+                title: 'Кафе "Светлячок"',
+                type: 'cafe',
+                img: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?q=80&w=800&fit=crop', // Generic Pizza Image
+                rating: 4.8,
+                desc: 'Легендарная пиццерия и суши-бар в центре Текели. Уютная атмосфера, быстрая подача и самые вкусные молочные коктейли в городе.',
+                address: 'ул. им. М. Ауэзова 20, Текели',
+                hours: '10:00 - 23:00',
+                link2gis: 'https://2gis.kz/taldykorgan/search/Светлячок%20Текели'
+            },
+            {
+                id: 2,
+                title: 'Водопад Бурхан-Булак',
+                type: 'nature',
+                img: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?q=80&w=800&fit=crop', // Waterfall
+                rating: 5.0,
+                desc: 'Самый высокий водопад в Центральной Азии (168 м) в Коринском ущелье. Место силы и невероятной красоты. Доступен только на внедорожниках.',
+                address: 'Коринское ущелье, 40 км от города',
+                hours: 'Круглосуточно (сезон: май-сентябрь)',
+                link2gis: 'https://2gis.kz/taldykorgan/search/Бурхан-Булак'
+            },
+            {
+                id: 3,
+                title: 'Кофейня "Прованс"',
+                type: 'cafe',
+                img: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=800&fit=crop',
+                rating: 4.6,
+                desc: 'Авторский кофе, свежая выпечка и красивые виды. Идеальное место для завтраков и встреч с друзьями.',
+                address: 'ул. Конаева 15',
+                hours: '08:00 - 22:00',
+                link2gis: 'https://2gis.kz/taldykorgan/search/Кофейня%20Текели'
+            },
+            {
+                id: 4,
+                title: 'Центральный Парк',
+                type: 'fun',
+                img: 'https://images.unsplash.com/photo-1596283738006-2580a6b987b5?q=80&w=800&fit=crop',
+                rating: 4.5,
+                desc: 'Главное место для прогулок. Аттракционы, аллеи, вид на горы и знаменитая стела "Текели" на въезде рядом.',
+                address: 'Центр города, ул. Сатпаева',
+                hours: 'Круглосуточно',
+                link2gis: 'https://2gis.kz/taldykorgan/search/Парк%20Текели'
+            },
+            {
+                id: 5,
+                title: 'Ущелье Кора',
+                type: 'nature',
+                img: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&fit=crop',
+                rating: 5.0,
+                desc: 'Живописное горное ущелье реки Кора. Идеально для хайкинга, пикников и фотосессий на фоне бурной реки и скал.',
+                address: 'Вверх по течению реки Кора',
+                hours: 'Круглосуточно',
+                link2gis: 'https://2gis.kz/taldykorgan/search/река%20Кора'
+            },
+             {
+                id: 6,
+                title: 'Смотровая площадка',
+                type: 'fun',
+                img: 'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=800&fit=crop',
+                rating: 4.7,
+                desc: 'Лучшая точка для панорамных фото города, особенно на закате. Видно весь город как на ладони.',
+                address: 'Верхняя часть города',
+                hours: 'Круглосуточно',
+                link2gis: 'https://2gis.kz/taldykorgan/search/Текели'
+            }
+        ];
+
+        // --- 2. LOGIC: Places & Filters ---
+        const placesGrid = document.getElementById('places-grid');
+        let favorites = JSON.parse(localStorage.getItem('tekeli_favs')) || [];
+
+        function renderPlaces(filter = 'all') {
+            placesGrid.innerHTML = '';
+            const filtered = filter === 'all' ? placesData : placesData.filter(p => p.type === filter);
+            
+            filtered.forEach((place, index) => {
+                const isFav = favorites.includes(place.id);
+                const card = `
+                    <div class="liquid-card rounded-2xl overflow-hidden group hover:-translate-y-2 transition-transform duration-300" data-aos="fade-up" data-aos-delay="${index * 50}">
+                        <div class="h-48 relative overflow-hidden">
+                            <img src="${place.img}" loading="lazy" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+                            <button onclick="toggleFav(${place.id})" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-white/20 backdrop-blur flex items-center justify-center transition hover:bg-white hover:text-red-500 ${isFav ? 'text-red-500 bg-white' : 'text-white'}">
+                                <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
+                            </button>
+                            <span class="absolute bottom-3 left-3 bg-black/50 backdrop-blur text-white text-xs px-2 py-1 rounded-md flex items-center">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i> ${place.rating}
+                            </span>
+                        </div>
+                        <div class="p-5">
+                            <h3 class="font-bold text-xl mb-1 truncate">${place.title}</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mb-4 h-10">${place.desc}</p>
+                            <button onclick="openModal(${place.id})" class="w-full py-2 rounded-lg border border-cyan-500 text-cyan-500 font-bold hover:bg-cyan-500 hover:text-white transition">
+                                Подробнее
+                            </button>
+                        </div>
+                    </div>
+                `;
+                placesGrid.innerHTML += card;
+            });
+        }
+
+        function filterPlaces(type) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-cyan-500', 'text-white', 'shadow-lg');
+                btn.classList.add('text-gray-600', 'dark:text-gray-300');
+            });
+            event.target.classList.add('bg-cyan-500', 'text-white', 'shadow-lg');
+            event.target.classList.remove('text-gray-600', 'dark:text-gray-300');
+            renderPlaces(type);
+        }
+
+        // --- 3. LOGIC: Modals & Favorites ---
+        function openModal(id) {
+            const place = placesData.find(p => p.id === id);
+            if(!place) return;
+            
+            document.getElementById('modal-img').src = place.img;
+            document.getElementById('modal-title').innerText = place.title;
+            document.getElementById('modal-tag').innerText = place.type === 'cafe' ? 'Еда' : (place.type === 'nature' ? 'Природа' : 'Отдых');
+            document.getElementById('modal-rating').innerText = place.rating;
+            document.getElementById('modal-desc').innerText = place.desc;
+            document.getElementById('modal-address').innerText = place.address;
+            document.getElementById('modal-hours').innerText = place.hours;
+            document.getElementById('modal-2gis').href = place.link2gis;
+            
+            document.getElementById('place-modal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModalBtn() {
+            document.getElementById('place-modal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        function closeModal(e) { if(e.target.id === 'place-modal') closeModalBtn(); }
+
+        function toggleFav(id) {
+            if(favorites.includes(id)) {
+                favorites = favorites.filter(fid => fid !== id);
+            } else {
+                favorites.push(id);
+            }
+            localStorage.setItem('tekeli_favs', JSON.stringify(favorites));
+            renderPlaces(document.querySelector('.filter-btn.bg-cyan-500').getAttribute('onclick').match(/'(.*)'/)[1]);
+            renderFavList();
+        }
+
+        function openFavorites() {
+            renderFavList();
+            document.getElementById('fav-modal').classList.add('active');
+        }
+        function closeFavModalBtn() { document.getElementById('fav-modal').classList.remove('active'); }
+        function closeFavModal(e) { if(e.target.id === 'fav-modal') closeFavModalBtn(); }
+
+        function renderFavList() {
+            const list = document.getElementById('fav-list');
+            list.innerHTML = '';
+            if(favorites.length === 0) {
+                list.innerHTML = '<p class="text-center text-gray-400 mt-10">Список пуст</p>';
+                return;
+            }
+            favorites.forEach(id => {
+                const place = placesData.find(p => p.id === id);
+                if(place) {
+                    list.innerHTML += `
+                        <div class="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-white/5">
+                            <img src="${place.img}" class="w-16 h-16 rounded-lg object-cover">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-sm">${place.title}</h4>
+                                <a href="${place.link2gis}" target="_blank" class="text-xs text-cyan-500">Открыть в 2GIS</a>
+                            </div>
+                            <button onclick="toggleFav(${place.id})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // --- 4. LOGIC: Leaflet Map & Routing ---
+        let map, userMarker;
+        const tekeliCoords = [44.8395, 78.7892];
+
+        function initMap() {
+            map = L.map('map').setView(tekeliCoords, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OSM Contributors'
+            }).addTo(map);
+            
+            L.marker(tekeliCoords).addTo(map)
+                .bindPopup('<b>Текели</b><br>Город будущего').openPopup();
+        }
+
+        function buildRoute() {
+            const statusDiv = document.getElementById('geo-status');
+            statusDiv.innerText = "Ищем вас...";
+            
+            if (!navigator.geolocation) {
+                statusDiv.innerText = "Геолокация не поддерживается";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    statusDiv.innerText = "Маршрут построен!";
+                    
+                    // Open Google Maps Directions
+                    const url = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${tekeliCoords[0]},${tekeliCoords[1]}`;
+                    window.open(url, '_blank');
+                },
+                () => {
+                    statusDiv.innerText = "Доступ к гео запрещен :(";
+                    // Fallback to manual
+                    window.open(`https://2gis.kz/taldykorgan/routeSearch/to/78.7892,44.8395`, '_blank');
+                }
+            );
+        }
+
+        // --- 5. LOGIC: Reviews System ---
+        function renderReviews() {
+            const reviews = JSON.parse(localStorage.getItem('tekeli_reviews')) || [];
+            const container = document.getElementById('reviews-list');
+            container.innerHTML = '';
+            
+            if(reviews.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-400">Будьте первым, кто оставит отзыв!</p>';
+                return;
+            }
+
+            reviews.reverse().forEach(r => {
+                container.innerHTML += `
+                    <div class="liquid-card p-4 rounded-xl">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <h4 class="font-bold">${r.name}</h4>
+                                <div class="text-yellow-400 text-xs">${'★'.repeat(r.rating)}</div>
+                            </div>
+                            <span class="text-xs text-gray-400">${r.date}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-300">${r.text}</p>
+                    </div>
+                `;
+            });
+        }
+
+        function addReview() {
+            const name = document.getElementById('rev-name').value;
+            const rating = document.getElementById('rev-rating').value;
+            const text = document.getElementById('rev-text').value;
+
+            if(!name || !text) { alert('Заполните все поля!'); return; }
+
+            const reviews = JSON.parse(localStorage.getItem('tekeli_reviews')) || [];
+            reviews.push({
+                name, rating, text, 
+                date: new Date().toLocaleDateString()
+            });
+            localStorage.setItem('tekeli_reviews', JSON.stringify(reviews));
+            
+            // Clear & Reload
+            document.getElementById('rev-name').value = '';
+            document.getElementById('rev-text').value = '';
+            renderReviews();
+        }
+
+        // --- 6. INIT & UTILS ---
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // Theme Toggle
+        const themeBtn = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        }
+        
+        themeBtn.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            localStorage.theme = html.classList.contains('dark') ? 'dark' : 'light';
+        });
+
+        // Init Everything
+        window.addEventListener('load', () => {
+            AOS.init({ once: true, offset: 50 });
+            renderPlaces();
+            renderReviews();
+            setTimeout(initMap, 1000); // Delay map load for performance
+        });
+
+    </script>
+</body>
+</html>
